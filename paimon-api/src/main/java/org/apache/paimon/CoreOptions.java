@@ -2651,6 +2651,18 @@ public class CoreOptions implements Serializable {
                     .withDescription("Block size of the local key-value database.");
 
     @Immutable
+    public static final ConfigOption<Boolean> FIELD_ID_ONE_BASED =
+            key("field-id.one-based")
+                    .booleanType()
+                    .defaultValue(false)
+                    .withDescription(
+                            "Whether to assign 1-based field IDs (starting from 1 instead of 0) "
+                                    + "when creating a table. Enable this option for Iceberg "
+                                    + "readers (such as Snowflake) that reject field ID 0 in "
+                                    + "Iceberg metadata. This option can only be set at table "
+                                    + "creation time and cannot be changed afterward.");
+
+    @Immutable
     public static final ConfigOption<Boolean> ROW_TRACKING_ENABLED =
             key("row-tracking.enabled")
                     .booleanType()
@@ -4898,6 +4910,10 @@ public class CoreOptions implements Serializable {
     @Nullable
     public String recordLevelTimeField() {
         return options.get(RECORD_LEVEL_TIME_FIELD);
+    }
+
+    public boolean fieldIdOneBased() {
+        return options.get(FIELD_ID_ONE_BASED);
     }
 
     public boolean rowTrackingEnabled() {

@@ -147,6 +147,7 @@ public class FileSystemSchemaManager implements SchemaManager {
             }
 
             schema = applyDirectives(schema);
+            schema = SchemaManager.applyFieldIdOneBased(schema);
             TableSchema newSchema = TableSchema.create(0, schema);
 
             // validate table from creating table
@@ -313,6 +314,10 @@ public class FileSystemSchemaManager implements SchemaManager {
             String strategy = CoreOptions.DATA_FILE_EXTERNAL_PATHS_STRATEGY.key();
             SchemaValidation.validateExternalPathStrategyChange(
                     previous.get().options().get(strategy), newSchema.options().get(strategy));
+            String fieldIdOneBased = CoreOptions.FIELD_ID_ONE_BASED.key();
+            SchemaValidation.validateFieldIdOneBasedChange(
+                    previous.get().options().get(fieldIdOneBased),
+                    newSchema.options().get(fieldIdOneBased));
             SchemaValidation.validateGeneratedColumnEvolution(previous.get(), newSchema);
         }
         SchemaValidation.validateTableSchema(newSchema);

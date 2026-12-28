@@ -72,6 +72,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.apache.paimon.CoreOptions.DATA_FILE_EXTERNAL_PATHS_STRATEGY;
+import static org.apache.paimon.CoreOptions.FIELD_ID_ONE_BASED;
 import static org.apache.paimon.CoreOptions.PATH;
 import static org.apache.paimon.CoreOptions.TYPE;
 import static org.apache.paimon.catalog.CatalogUtils.checkNotBranch;
@@ -566,6 +567,9 @@ public abstract class AbstractCatalog implements Catalog {
         String strategy = DATA_FILE_EXTERNAL_PATHS_STRATEGY.key();
         SchemaValidation.validateExternalPathStrategyChange(
                 existing.options().get(strategy), newSchema.options().get(strategy));
+        String fieldIdOneBased = FIELD_ID_ONE_BASED.key();
+        SchemaValidation.validateFieldIdOneBasedChange(
+                existing.options().get(fieldIdOneBased), newSchema.options().get(fieldIdOneBased));
         replaceTableImpl(identifier, (FileStoreTable) existing, newSchema);
     }
 
@@ -599,7 +603,9 @@ public abstract class AbstractCatalog implements Catalog {
         SchemaManager sm = existingTable.schemaManager();
         while (true) {
             TableSchema latest = sm.latestOrThrow("Cannot replace: schema chain is empty.");
-            TableSchema staged = TableSchema.create(latest.id() + 1, newSchema);
+            TableSchema staged =
+                    TableSchema.create(
+                            latest.id() + 1, SchemaManager.applyFieldIdOneBased(newSchema));
             if (sm.commit(staged)) {
                 return staged.id();
             }

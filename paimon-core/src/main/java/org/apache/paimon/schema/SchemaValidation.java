@@ -120,6 +120,7 @@ import static org.apache.paimon.schema.TableSchema.PAIMON_07_VERSION;
 import static org.apache.paimon.table.PrimaryKeyTableUtils.createMergeFunctionFactory;
 import static org.apache.paimon.table.SpecialFields.KEY_FIELD_PREFIX;
 import static org.apache.paimon.table.SpecialFields.SYSTEM_FIELD_NAMES;
+import static org.apache.paimon.table.SpecialFields.isSystemField;
 import static org.apache.paimon.types.BlobType.fieldNamesInBlobFile;
 import static org.apache.paimon.types.BlobType.isBlobFileField;
 import static org.apache.paimon.types.DataTypeRoot.ARRAY;
@@ -178,6 +179,8 @@ public class SchemaValidation {
      */
     public static void validateTableSchema(TableSchema schema, Set<String> dynamicOptionKeys) {
         CoreOptions options = new CoreOptions(schema.options());
+
+        validateFieldIdOneBased(schema, options);
 
         validateGeneratedColumns(schema, options);
 
@@ -466,6 +469,47 @@ public class SchemaValidation {
         validateManifestSort(schema, options);
 
         validateExternalPathTemplate(options);
+    }
+
+    public static boolean parseFieldIdOneBased(@Nullable String value) {
+        if (value == null) {
+            return CoreOptions.FIELD_ID_ONE_BASED.defaultValue();
+        }
+        Options options = new Options();
+        options.setString(CoreOptions.FIELD_ID_ONE_BASED.key(), value);
+        return options.get(CoreOptions.FIELD_ID_ONE_BASED);
+    }
+
+    public static void validateFieldIdOneBasedChange(
+            @Nullable String previous, @Nullable String next) {
+        if (parseFieldIdOneBased(previous) != parseFieldIdOneBased(next)) {
+            throw new UnsupportedOperationException(
+                    String.format(
+                            "Change '%s' is not supported yet.",
+                            CoreOptions.FIELD_ID_ONE_BASED.key()));
+        }
+    }
+
+    private static void validateFieldIdOneBased(TableSchema schema, CoreOptions options) {
+        if (!options.fieldIdOneBased()) {
+            return;
+        }
+        Set<Integer> fieldIds = new HashSet<>();
+        schema.logicalRowType().collectFieldIds(fieldIds);
+        for (int fieldId : fieldIds) {
+            if (!isSystemField(fieldId)) {
+                checkArgument(
+                        fieldId >= 1,
+                        "Option '%s' requires all field IDs to be at least 1, but found field ID %s.",
+                        CoreOptions.FIELD_ID_ONE_BASED.key(),
+                        fieldId);
+            }
+        }
+        checkArgument(
+                schema.highestFieldId() >= 0,
+                "Option '%s' requires highestFieldId to be at least 0, but found %s.",
+                CoreOptions.FIELD_ID_ONE_BASED.key(),
+                schema.highestFieldId());
     }
 
     public static void validateExternalPathStrategyChange(

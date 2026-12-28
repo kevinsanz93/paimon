@@ -783,6 +783,12 @@ under the License.
             <td>Optional endInput check partition expire used in case of batch mode or bounded stream.</td>
         </tr>
         <tr>
+            <td><h5>field-id.one-based</h5></td>
+            <td style="word-wrap: break-word;">false</td>
+            <td>Boolean</td>
+            <td>Whether to assign 1-based field IDs (starting from 1 instead of 0) when creating a table. Enable this option for Iceberg readers (such as Snowflake) that reject field ID 0 in Iceberg metadata. This option can only be set at table creation time and cannot be changed afterward.</td>
+        </tr>
+        <tr>
             <td><h5>fields.default-aggregate-function</h5></td>
             <td style="word-wrap: break-word;">(none)</td>
             <td>String</td>
